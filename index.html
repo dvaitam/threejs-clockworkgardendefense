@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clockwork Garden Defense</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Rajdhani:wght@500;600;700;800&family=Share+Tech+Mono&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="float-layer"></div>
+
+    <!-- ================= PLAY HUD (matches design mockup) ================= -->
+    <div id="hud" class="hidden">
+
+      <!-- TOP LEFT: vitals -->
+      <div id="hud-tl">
+        <div class="panel panel-gold">
+          <div class="tl-row">
+            <div class="portrait-wrap">
+              <img src="assets/ui/gear_portrait.png" alt="" id="img-portrait" />
+            </div>
+            <div class="tl-stats">
+              <div class="stat-row">
+                <span class="stat-lab">HEALTH</span>
+                <div class="stat-track"><i id="bar-hp" class="fill-hp"></i></div>
+                <span class="stat-num" id="hud-hp">1000 / 1000</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-lab">AETHER SHIELD</span>
+                <div class="stat-track"><i id="bar-sh" class="fill-sh"></i></div>
+                <span class="stat-num" id="hud-sh">300 / 300</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-lab">STEAM PRESSURE</span>
+                <div class="stat-track"><i id="bar-st" class="fill-st"></i></div>
+                <span class="stat-num" id="hud-st">0% [IDLE]</span>
+              </div>
+            </div>
+          </div>
+          <div class="lives-row">
+            <span id="lives-icons"></span>
+            <span class="lives-lab">LIVES <b id="hud-lives">x3</b></span>
+          </div>
+        </div>
+        <div class="res-pill">
+          <span class="scrap"><i></i> <b id="hud-scrap">0</b> SCRAP</span>
+          <span class="nectar"><i></i> <b id="hud-nectar">0</b> NECTAR</span>
+        </div>
+      </div>
+
+      <!-- TOP CENTER: title banner -->
+      <div id="hud-tc">
+        <div class="title-banner">
+          <div class="title-row">
+            <span class="hex-deco"></span>
+            <span class="title-word">CLOCKWORK GARDEN DEFENSE</span>
+            <span class="hex-deco"></span>
+          </div>
+          <div class="title-sub">
+            <span class="wave-lab">WAVE <b id="hud-wave">01</b> / 20</span>
+            <span class="obj-lab">OBJECTIVE: DEFEND PRIMAL SEEDLING</span>
+            <span class="time-lab">TIME: <b id="hud-time">00:00</b></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP RIGHT: score -->
+      <div id="hud-tr">
+        <div class="panel panel-gold score-panel">
+          <div class="score-head">
+            <span>TOTAL SCORE</span>
+            <span class="high">HIGH: <b id="hud-high">450,000</b></span>
+          </div>
+          <div class="score-num" id="hud-score">0</div>
+          <div class="combo-box">
+            <span>COMBO <b id="hud-combo">x1</b></span>
+            <span class="frenzy" id="hud-frenzy">FRENZY (0.0s)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM LEFT: weapons -->
+      <div id="hud-bl">
+        <div class="panel panel-gold weap-panel">
+          <div class="weap-title">PRIMARY: DUAL GATLING SEEDERS</div>
+          <div class="stat-row">
+            <span class="stat-lab">BARREL HEAT</span>
+            <div class="stat-track thin"><i id="bar-heat" class="fill-heat"></i></div>
+            <span class="stat-num" id="hud-heat">0% [COLD]</span>
+          </div>
+          <div class="weap-line" id="hud-mortar">[Q] CHRONO-MORTAR: READY</div>
+          <div class="weap-line" id="hud-bramble">[E] BRAMBLE BARRIER: READY &nbsp; AMMO: <b id="hud-ammo">480</b> / INF</div>
+        </div>
+      </div>
+
+      <!-- BOTTOM CENTER: temporal rewind -->
+      <div id="hud-bc">
+        <div class="panel panel-teal rewind-panel">
+          <img src="assets/ui/hourglass.png" alt="" class="rewind-icon" />
+          <div class="rewind-body">
+            <div class="rewind-head">
+              <span class="rewind-title">TEMPORAL REWIND</span>
+              <span class="ready-pill" id="hud-rewind-ready">READY [SPACE / L2]</span>
+            </div>
+            <div class="timeline">
+              <span class="tl-lab">◀ -2.0s (ECHO SNAPSHOT)</span>
+              <div class="tl-track"><i id="bar-rewind"></i></div>
+              <span class="tl-now">NOW ▶</span>
+            </div>
+            <div class="rewind-foot">
+              <span>CHARGES: <b id="hud-charges">♦ ♦ ♦</b> <span id="hud-charge-n">3/3</span></span>
+              <span class="rewind-note">* REVERTS HP, POSITION &amp; HAZARDS BY 2.0 SECONDS</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM RIGHT: radar -->
+      <div id="hud-br">
+        <div class="radar-lab">SECTOR RADAR (50m)</div>
+        <div class="radar-frame">
+          <img src="assets/ui/radar_bezel.png" alt="" class="radar-bezel" />
+          <canvas id="radar" width="168" height="168"></canvas>
+          <div class="compass n">N</div>
+          <div class="compass e">E</div>
+          <div class="compass s">S</div>
+          <div class="compass w">W</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MENU ================= -->
+    <div id="menu">
+      <div class="menu-card">
+        <div class="title-row big">
+          <span class="hex-deco"></span>
+          <span class="title-word">CLOCKWORK GARDEN DEFENSE</span>
+          <span class="hex-deco"></span>
+        </div>
+        <div class="menu-sub">TWIN-STICK · DEFEND THE PRIMAL CHRONO-SEEDLING</div>
+        <p class="menu-blurb">
+          A clockwork gardener holds the last living grove. Dual Gatling Seeders
+          cut down cog-beetle swarms — and when fate slips, <b>rewind the last two seconds</b>.
+        </p>
+        <div class="menu-art">
+          <img src="assets/sprites/player_gardener.png" alt="Gardener" id="menu-hero" />
+          <img src="assets/sprites/seedling.png" alt="Seedling" id="menu-seed" />
+        </div>
+        <button id="btn-play" type="button">ENGAGE DEFENSE</button>
+        <div class="menu-controls">
+          <div><kbd>W A S D</kbd> move · <kbd>Mouse</kbd> aim · <kbd>L-Click</kbd> Dual Gatling Seeders</div>
+          <div><kbd>Space</kbd> Temporal Rewind · <kbd>Q</kbd> Chrono-Mortar · <kbd>E</kbd> Bramble Barrier</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= RESULTS ================= -->
+    <div id="results" class="hidden">
+      <div class="menu-card">
+        <div class="title-row">
+          <span class="title-word" id="res-head">GARDEN SECURED</span>
+        </div>
+        <div class="menu-sub" id="res-sub">PRIMAL SEEDLING SURVIVED</div>
+        <div class="res-grid">
+          <div>SCORE <b id="res-score">0</b></div>
+          <div>WAVE <b id="res-wave">1</b></div>
+          <div>BEST COMBO <b id="res-combo">x1</b></div>
+          <div>TIME <b id="res-time">00:00</b></div>
+        </div>
+        <button id="btn-again" type="button">DEFEND AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
